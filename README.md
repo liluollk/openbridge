@@ -119,7 +119,7 @@ through a provider env var such as `OPENROUTER_API_KEY`.
 | Capability | What it means |
 | --- | --- |
 | **Zero-config start** | Reads your active OpenCode credentials (live service/DB over stale `auth.json`), `opencode.json[c]` and the live OpenCode service catalog. Nothing to paste. |
-| **Live `/model` switching** | The live chat-capable catalog — names and presence from `/api/model` — is served to Claude Code, with free models badged `[free]`. |
+| **Live `/model` switching** | The live chat-capable catalog — names and presence from `/api/model` — is served to Claude Code; free-tier routing eligibility stays internal without a redundant display suffix. |
 | **Per-session memory** | A fresh session starts on your default; resuming a bridged session restores its own last pick. |
 | **Silent failover** | A 401/403 marks that provider invalid for the process, reroutes, and heals the session pin. |
 | **Truncation recovery** | A foreground stream that dies mid-answer retries through a local `opencode serve` session. OpenCode-managed providers (`opencode`, `console-*`, entitled `opencode-go`) always run through that local runtime. |

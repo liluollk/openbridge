@@ -219,7 +219,7 @@ export function buildModelCatalog(models, { defaultRoute = null, favorites = nul
     const entry = {
       type: 'model',
       id: served,
-      display_name: `${e.provider} \u00b7 ${e.name}${e.free ? ' [free]' : ''}`,
+      display_name: `${e.provider} \u00b7 ${e.name}`,
       is_favorite: Boolean(e.isFavorite),
     };
     if (e.createdAt) entry.created_at = e.createdAt;

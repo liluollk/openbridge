@@ -1697,7 +1697,7 @@ test('cli args: --claude is an exact alias for the claude subcommand', () => {
   assert.deepEqual(leading.claudeArgs, []);
 });
 
-test('model catalog: claude-code/<provider>/<model-id> served ids, free badges, first/last ids', () => {
+test('model catalog: claude-code/<provider>/<model-id> served ids, free flag, first/last ids', () => {
   assert.equal(servedModelId('opencode', 'big-pickle'), 'claude-code/opencode/big-pickle');
   assert.equal(
     servedModelId('nvidia', 'nvidia/nemotron-3-ultra-550b-a55b'),
@@ -1720,7 +1720,7 @@ test('model catalog: claude-code/<provider>/<model-id> served ids, free badges, 
   assert.equal(data.length, 2);
   assert.equal(data[0].type, 'model');
   assert.equal(data[0].id, 'claude-code/opencode/big-pickle');
-  assert.equal(data[0].display_name, 'opencode \u00b7 Big Pickle [free]');
+  assert.equal(data[0].display_name, 'opencode \u00b7 Big Pickle');
   assert.equal(data[1].id, 'claude-code/nvidia/meta/llama-3.3-70b-instruct');
   assert.equal(data[1].display_name, 'nvidia \u00b7 Llama 3.3 70B');
   assert.equal(first_id, 'claude-code/opencode/big-pickle');
@@ -1896,13 +1896,13 @@ test('integration: /v1/models schema + mid-session switching between two provide
     'claude-code/nvidia/meta/llama-3.3-70b-instruct',
   ]);
   assert.ok(listJson.data.every((m) => m.id.startsWith('claude-code/')), 'every served id has the prefix');
-  assert.equal(listJson.data[0].display_name, 'zenmock \u00b7 Big Pickle [free]');
+  assert.equal(listJson.data[0].display_name, 'zenmock \u00b7 Big Pickle');
   assert.equal(listJson.data[2].display_name, 'nvidia \u00b7 Llama 3.3 70B');
   for (const m of listJson.data) assert.equal(m.type, 'model');
 
   // Single-model lookup by served id and by clean/raw id.
   const one = await request(proxy.port, { method: 'GET', path: '/v1/models/claude-code/zenmock/big-pickle', body: undefined });
-  assert.equal(one.json().display_name, 'zenmock \u00b7 Big Pickle [free]');
+  assert.equal(one.json().display_name, 'zenmock \u00b7 Big Pickle');
   const clean = await request(proxy.port, { method: 'GET', path: '/v1/models/zenmock/big-pickle', body: undefined });
   assert.equal(clean.status, 200);
   assert.equal(clean.json().id, 'claude-code/zenmock/big-pickle');
@@ -4117,7 +4117,7 @@ test('model ids: /v1/models serves claude-code/<provider>/<model-id>, collapses 
   assert.ok(!list.data.some((m) => m.id.includes('/nvidia/nvidia/')), 'the doubled provider segment is collapsed');
   assert.equal(list.first_id, servedNvidia);
   assert.equal(list.data[0].display_name, 'nvidia \u00b7 Nemotron 3 Ultra 550B A55B');
-  assert.equal(list.data[1].display_name, 'opencode \u00b7 Iceman Free [free]');
+  assert.equal(list.data[1].display_name, 'opencode \u00b7 Iceman Free');
 
   // Single-model lookup accepts the served form, the clean/raw form and the
   // raw provider/model form, always returning the canonical served entry.

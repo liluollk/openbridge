@@ -98,8 +98,8 @@ FLAGS (must come before the "claude" subcommand)
 Every launch runs a preflight: OpenCode install check, connected-provider
 discovery, then "opencode models" itself — OpenCode's own catalog, run in your
 working directory so it applies your opencode.json[c], auth.json, project .env
-and models.dev state. Provider /models endpoints only enrich names and [free]
-tags; OpenCode decides which models exist. Inside Claude Code /model lists those
+and models.dev state. Provider /models endpoints only enrich names; OpenCode
+decides which models exist. Inside Claude Code /model lists those
 models as claude-code/<provider>/<model-id> and switching mid-session re-routes
 to that provider automatically. Your
 opencode.json "model" (or the best model of your highest-priority connected
@@ -575,7 +575,7 @@ async function doList(flags) {
   const isFav = (m) => favSet.has(servedModelId(m.provider, m.modelId).toLowerCase());
   const listed = (flags.favorites ? sync.models.filter(isFav) : [...sync.models]).sort((a, b) => Number(isFav(b)) - Number(isFav(a)));
   lines.push('', `Models (${listed.length} ${flags.favorites ? 'favorite' : 'chat-capable'} across providers):`);
-  for (const m of listed.slice(0, 40)) lines.push(`  ${servedModelId(m.provider, m.modelId)}${m.name && m.name !== m.modelId ? ` — ${m.name}` : ''}${m.free ? ' [free]' : ''}${isFav(m) ? ' [favorite]' : ''}`);
+  for (const m of listed.slice(0, 40)) lines.push(`  ${servedModelId(m.provider, m.modelId)}${m.name && m.name !== m.modelId ? ` — ${m.name}` : ''}${isFav(m) ? ' [favorite]' : ''}`);
   if (listed.length > 40) lines.push(`  … and ${listed.length - 40} more`);
 
   process.stdout.write(`${lines.join('\n')}\n`);
