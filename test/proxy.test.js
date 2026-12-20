@@ -3469,6 +3469,21 @@ test('opencode.jsonc: model, small_model, enabled/disabled providers and allowli
     'opencode',
     'a code-completion-only top provider does not win when a chat fallback exists',
   );
+
+  // A sole provider that only exposes a code-completion-only model yields no
+  // agent-capable default, rather than falling back to the completion model.
+  const soleCompletion = [
+    { id: 'p/starcoder-7b', provider: 'p', modelId: 'starcoder-7b', live: true },
+  ];
+  assert.equal(selectInitialModel({ models: soleCompletion, config: {}, providerIds: ['p'] }), null);
+
+  // Every provider exposes only completion-only models: no agent-capable
+  // default remains, so the resolver returns no route instead of picking one.
+  const allCompletion = [
+    { id: 'p/starcoder-7b', provider: 'p', modelId: 'starcoder-7b', live: true },
+    { id: 'q/bigcode/codegen-3b', provider: 'q', modelId: 'bigcode/codegen-3b', live: true },
+  ];
+  assert.equal(selectInitialModel({ models: allCompletion, config: {}, providerIds: ['p', 'q'] }), null);
 });
 
 test('opencode-go: only exposed when the live catalog proves entitlement, then runs via serve', async (t) => {

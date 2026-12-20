@@ -160,8 +160,9 @@ The file keeps at most the 100 most recent sessions and the preferred global
 `lastModel` from the latest explicit foreground `/model` choice (plus any gateway
 model captured from Claude's user settings before cleanup). Fresh sessions use
 that saved preference, then configured defaults, then a deterministic
-chat-capable fallback (StarCoder-style completion-only models are penalized and
-skipped when another provider has a chat model). `openbridge claude --resume`
+chat-capable fallback (StarCoder-style completion-only models are skipped from
+the automatic default; when no agent-capable model remains, no default route
+is resolved). `openbridge claude --resume`
 reconciles that session's pin as the effective launch route/default; bare
 `--resume` restores the pin when Claude sends the launch default. Modern launches
 set `ANTHROPIC_DEFAULT_MODEL` and keep launch `--settings` empty (no `model` key),

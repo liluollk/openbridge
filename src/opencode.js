@@ -2483,12 +2483,12 @@ export function selectInitialModel({
   if (!ranked.length) return null;
   for (const pid of ranked) {
     const best = pickProviderModel(byProvider.get(pid), pid);
-    if (CODE_COMPLETION_MODEL_RE.test(String(idOf(best) || '')) && ranked.length > 1) continue;
+    if (CODE_COMPLETION_MODEL_RE.test(String(idOf(best) || ''))) continue;
     return { provider: pid, modelId: idOf(best), source: `first model from ${pid}` };
   }
-  const fallbackPid = ranked[0];
-  const fallbackBest = pickProviderModel(byProvider.get(fallbackPid), fallbackPid);
-  return { provider: fallbackPid, modelId: idOf(fallbackBest), source: `first model from ${fallbackPid}` };
+  // Every routable model is completion-only: no agent-capable default remains,
+  // so return no route instead of falling back to a completion-only model.
+  return null;
 }
 
 export function selectSmallModel({
