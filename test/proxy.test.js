@@ -5861,6 +5861,55 @@ test('discovery: UTF-8 BOM is accepted in auth, models cache, and JSONC config f
   assert.equal(readOpenbridgeState(stateOpts).sessions['sess-bom'].model, 'claude-code/opencode/big-pickle');
 });
 
+test('discovery: corrupt first auth/models candidate falls back to a valid later file', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'ob-corrupt-candidate-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+
+  const decoyDir = join(root, 'decoy');
+  const dataDir = join(root, 'data', 'opencode');
+  const cacheDir = join(root, 'cache', 'opencode');
+  await mkdir(decoyDir, { recursive: true });
+  await mkdir(dataDir, { recursive: true });
+  await mkdir(cacheDir, { recursive: true });
+
+  const corruptAuth = join(decoyDir, 'auth.json');
+  await writeFile(corruptAuth, '{ not valid json');
+  const validAuth = join(dataDir, 'auth.json');
+  await writeFile(validAuth, JSON.stringify({ opencode: { type: 'api', key: 'oc_sk_fallback' } }));
+
+  const corruptModels = join(decoyDir, 'models.json');
+  await writeFile(corruptModels, '{ not valid json');
+  const validModels = join(cacheDir, 'models.json');
+  await writeFile(validModels, JSON.stringify({ opencode: { id: 'opencode', models: {} } }));
+
+  const env = {
+    OPENCODE_AUTH_JSON: corruptAuth,
+    OPENCODE_MODELS_PATH: corruptModels,
+    XDG_DATA_HOME: join(root, 'data'),
+    XDG_CACHE_HOME: join(root, 'cache'),
+    XDG_CONFIG_HOME: join(root, 'config'),
+  };
+  const d = findOpenCode({ homedir: root, env, platform: 'linux' });
+  assert.equal(d.authPath, validAuth);
+  assert.equal(d.modelsPath, validModels);
+  assert.equal(d.auth.opencode.key, 'oc_sk_fallback');
+  assert.equal(d.modelsCache.opencode.id, 'opencode');
+
+  // A lone malformed candidate does not throw; discovery reports no file.
+  const loneRoot = await mkdtemp(join(tmpdir(), 'ob-corrupt-lone-'));
+  t.after(() => rm(loneRoot, { recursive: true, force: true }));
+  const loneCorruptAuth = join(loneRoot, 'auth.json');
+  await writeFile(loneCorruptAuth, '{ not valid json');
+  const loneEnv = {
+    OPENCODE_AUTH_JSON: loneCorruptAuth,
+    XDG_DATA_HOME: join(loneRoot, 'data'),
+    XDG_CACHE_HOME: join(loneRoot, 'cache'),
+    XDG_CONFIG_HOME: join(loneRoot, 'config'),
+  };
+  const lone = findOpenCode({ homedir: loneRoot, env: loneEnv, platform: 'linux' });
+  assert.equal(lone.authPath, null);
+});
+
 test('cli & runner: -r=<id> sets resume mode, missing/empty flag values emit clean usage errors, malformed model URI returns 400', async (t) => {
   assert.equal(hasResumeFlag(['-r=11111111-1111-4111-8111-111111111111']), true);
   assert.equal(hasResumeFlag(['--resume=abc']), true);

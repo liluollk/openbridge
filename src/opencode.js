@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { ChildProcess } from 'node:child_process';
 import { withFileLockAsync, withFileLockSync } from './file-lock.js';
 import { createRequire } from 'node:module';
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { accessSync, chmodSync, constants, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import {
   chmod as chmodAsync,
   mkdir as mkdirAsync,
@@ -437,6 +437,31 @@ function firstExisting(paths) {
   return null;
 }
 
+// A JSON candidate that exists but fails to parse must not shadow a later
+// valid candidate; selection falls through to the next parseable file.
+function firstExistingJson(paths) {
+  for (const p of paths) {
+    if (!p || !existsSync(p)) continue;
+    if (readJsonFile(p) !== null) return p;
+  }
+  return null;
+}
+
+// Non-JSON candidates (e.g. the SQLite database) are selected when present
+// and readable; unreadable files do not block a later candidate.
+function firstExistingReadable(paths) {
+  for (const p of paths) {
+    if (!p || !existsSync(p)) continue;
+    try {
+      accessSync(p, constants.R_OK);
+      return p;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Discovery
 // ---------------------------------------------------------------------------
@@ -561,7 +586,7 @@ const defaultLoadSqlite = () => createRequire(import.meta.url)('node:sqlite');
 
 export function inspectOpencodeDbAuth({ homedir = osHomedir(), env = process.env, platform = process.platform, loadSqlite = defaultLoadSqlite } = {}) {
   const dirs = candidateDirs({ homedir, env, platform });
-  const dbPath = firstExisting(dirs.data.map((d) => join(d, 'opencode.db')));
+  const dbPath = firstExistingReadable(dirs.data.map((d) => join(d, 'opencode.db')));
   if (!dbPath) return { dbPath: null, status: 'missing', auth: {}, error: null };
   let sqlite;
   try {
@@ -634,12 +659,12 @@ export function findOpenCode({ homedir, env = process.env, platform = process.pl
   const dirs = candidateDirs({ homedir, env, platform });
 
   const authPath =
-    firstExisting([firstEnv(env, ['OPENCODE_AUTH_JSON']), ...dirs.data.map((d) => join(d, 'auth.json'))]) || null;
+    firstExistingJson([firstEnv(env, ['OPENCODE_AUTH_JSON']), ...dirs.data.map((d) => join(d, 'auth.json'))]) || null;
   const loadedConfigs = loadOpenCodeConfigs({ homedir, env, platform, cwd });
   const configPaths = loadedConfigs.paths;
   const configPath = configPaths.length ? configPaths[configPaths.length - 1] : null;
   const modelsPath =
-    firstExisting([
+    firstExistingJson([
       firstEnv(env, ['OPENCODE_MODELS_PATH']),
       ...dirs.cache.map((d) => join(d, 'models.json')),
       ...dirs.data.map((d) => join(d, 'models.json')),
